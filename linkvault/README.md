@@ -4,12 +4,14 @@ A small Spring Boot + Thymeleaf URL shortener with custom aliases, redirect trac
 
 ## Features
 
-- Generate a short code automatically or choose a custom alias.
+- Generate a fixed-width, seven-character Base62 code automatically or choose a custom alias.
+- Return the existing code when the same normalized destination is shortened again without a custom alias.
 - Redirect `http://localhost:8080/{alias}` to the saved destination.
 - Track total clicks and a seven-day click activity chart.
 - View, search, edit, copy, and delete shortened links.
 - Store records in `data/urls.json` using Jackson and Java file I/O.
-- Optionally store URL records in Redis; JSON-file storage remains the default.
+- Optionally store URL records in Redis or enable Redis as a TTL-based redirect lookup cache; JSON-file storage remains the default.
+- Rate-limit URL creation to 60 requests per client IP per minute by default.
 - View Redis, Kafka, in-memory, and local JSON integration status in the Admin page.
 - Responsive dashboard UI; no frontend framework or chart library required.
 
@@ -44,15 +46,17 @@ The application creates `data/urls.json` automatically if it does not exist. The
 mvn spring-boot:run -Dspring-boot.run.arguments="--linkvault.data-file=./my-data/urls.json"
 ```
 
-### Optional Redis storage
+### Optional Redis storage and cache
 
-The default storage remains the local JSON file. To use Redis, start a Redis server and launch LinkVault with `linkvault.storage=redis`:
+The default storage remains the local JSON file. To use Redis for URL storage, start a Redis server and launch LinkVault with `linkvault.storage=redis`:
 
 ```powershell
 & "C:\path\to\mvn.cmd" spring-boot:run "-Dspring-boot.run.arguments=--linkvault.storage=redis"
 ```
 
 Spring Boot's `spring.data.redis.host` and `spring.data.redis.port` settings configure the Redis connection (defaults: `localhost:6379`). The Admin page shows whether Redis is selected and reachable. Kafka and in-memory storage are shown as deactivated. Switching to Redis does not automatically migrate existing records from `data/urls.json`.
+
+To leave JSON as the source of truth and enable a Redis redirect lookup cache instead, use `--linkvault.cache.enabled=true`. The cache expires after five minutes by default; change `linkvault.cache.ttl-seconds` to adjust the TTL. Either Redis option requires a running Redis server. Cache failures are surfaced rather than silently treated as cache misses.
 
 ## Project structure
 
@@ -61,17 +65,19 @@ linkvault/
 ├── data/urls.json
 ├── src/main/java/com/linkvault/
 │   ├── config/          Jackson date configuration
-│   ├── controller/      MVC pages, REST API, short-link redirects
+│   ├── controller/      MVC pages, versioned REST API, redirects
 │   ├── dto/              Request objects and validation
 │   ├── exception/        Custom exceptions
 │   ├── model/            URL record model
-│   ├── repository/       Repository interface + JSON file implementation
-│   └── service/          URL and analytics business logic
+│   ├── repository/       Repository interface, JSON file, Redis
+│   └── service/          Base62, URL, cache, rate-limit, analytics logic
 └── src/main/resources/
     ├── static/css/       Dashboard styling
     ├── static/js/        Browser interactions and chart
     └── templates/        Thymeleaf pages
 ```
+
+See [WALKTHROUGH.md](./WALKTHROUGH.md) for a step-by-step explanation, API examples, Redis options, and scale limitations.
 
 ## API endpoints
 
@@ -83,6 +89,8 @@ linkvault/
 | `DELETE` | `/api/urls/{id}` | Delete a link |
 | `GET` | `/api/analytics` | Dashboard analytics |
 | `GET` | `/{shortCode}` | Track click and redirect |
+| `POST` | `/api/v1/data/shorten` | Create or reuse a short link from `{ "longUrl": "..." }` |
+| `GET` | `/api/v1/{shortCode}` | Track click and issue a 302 redirect |
 
 Example create request:
 
@@ -93,13 +101,15 @@ Example create request:
 }
 ```
 
-Set `customAlias` to an empty string to generate a random seven-character code. Aliases must be 3–30 characters and may contain letters, numbers, hyphens, or underscores.
+Set `customAlias` to an empty string to generate a seven-character Base62 code. Aliases must be 3–30 characters and may contain letters, numbers, hyphens, or underscores. The versioned endpoint accepts `longUrl` and returns a JSON object with `shortUrl`.
 
 ## How file persistence works
 
 `UrlRepository` defines the storage contract. `FileUrlRepository` implements it using Jackson to read and write `data/urls.json`. Writes are synchronized within the running application and use a temporary file followed by an atomic replacement where the file system supports it. This avoids partially-written JSON if the process is interrupted during a normal save.
 
-This is intentionally a learning/demo storage layer, not a production database. It is designed for a single application instance and a small dataset. It does not provide cross-process locking, database transactions, backups, or high-concurrency guarantees. Back up `data/urls.json` before manually editing it.
+Generated links use a monotonically increasing numeric ID encoded with the Base62 alphabet `0-9`, `a-z`, `A-Z`. Seven characters represent up to 62^7 IDs. File mode persists its next ID in `data/urls.json.sequence`; Redis mode allocates IDs with Redis `INCR`. Existing JSON records remain readable and are not rewritten until they are next updated.
+
+This is intentionally a learning/demo implementation, not a production deployment for 100 million new URLs per day. File mode is single-instance and has no cross-process locking. Redis mode uses a Redis set for record IDs and scans records for some lookups; it is not a sharded relational database. The optional lookup cache stores click counts and history with the cached record and is safest for one application instance; multi-instance analytics need atomic shared counters or an event pipeline. The creation rate limiter is also per application instance. Back up `data/urls.json` before manually editing it.
 
 ## Syllabus concepts demonstrated
 
@@ -121,5 +131,5 @@ Not every syllabus bullet is forced into the application. For example, Java has 
 ## Notes
 
 - The UI uses Google Fonts when an internet connection is available; system font fallbacks are included.
-- All application data is local to the machine running Spring Boot. A short link is reachable by other devices only if they can reach that machine and its port.
+- By default, application data is local to the machine running Spring Boot. Redis modes use the configured Redis service. A short link is reachable by other devices only if they can reach the app and its port.
 - For a classroom demo, run the app and create a few links, then open them in a new tab to populate click analytics.

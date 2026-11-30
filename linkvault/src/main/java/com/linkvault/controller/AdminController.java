@@ -35,7 +35,7 @@ public class AdminController {
         boolean redisInUse = redisEnabled || cacheEnabled;
         String redisStatus = redisInUse ? "Unavailable" : "Not enabled";
         String redisDetails = redisInUse
-                ? "Redis is selected, but no connection is available at " + redisHost + ":" + redisPort + "."
+                ? "Redis is configured for this app, but no connection is available at " + redisHost + ":" + redisPort + "."
                 : "Enable Redis with the linkvault.storage=redis setting.";
 
         if (redisInUse) {
@@ -46,7 +46,7 @@ public class AdminController {
                             + (cacheEnabled && !redisEnabled ? " and is enabled as a lookup cache." : ".");
                 }
             } catch (RedisConnectionFailureException e) {
-                redisDetails = "Redis is selected but cannot be reached at " + redisHost + ":" + redisPort
+                redisDetails = "Redis is enabled but cannot be reached at " + redisHost + ":" + redisPort
                         + ". Start Redis and reload this page.";
             }
         }

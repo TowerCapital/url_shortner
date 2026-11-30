@@ -28,6 +28,7 @@ class RedisUrlRepositoryTest {
     private RedisUrlRepository repository;
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void setUp() {
         redis = mock(StringRedisTemplate.class);
         values = mock(ValueOperations.class);

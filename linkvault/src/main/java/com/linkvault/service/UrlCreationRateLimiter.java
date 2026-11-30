@@ -1,6 +1,7 @@
 package com.linkvault.service;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -14,6 +15,7 @@ public class UrlCreationRateLimiter {
     private final Map<String, Window> windows = new HashMap<>();
     private long nextCleanupAt;
 
+    @Autowired
     public UrlCreationRateLimiter(
             @Value("${linkvault.rate-limit.creates-per-minute:60}") int limit) {
         this(limit, 60_000);

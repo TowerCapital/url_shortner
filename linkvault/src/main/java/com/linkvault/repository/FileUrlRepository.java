@@ -91,25 +91,26 @@ public class FileUrlRepository implements UrlRepository {
         } catch (IOException e) {
             throw new IllegalStateException("Could not read " + dataFile + ". Check that urls.json contains valid JSON.", e);
         }
+    }
 
-        private long readSequence() throws IOException {
-            try {
-                return Long.parseLong(Files.readString(sequenceFile).trim());
-            } catch (NumberFormatException e) {
-                throw new IllegalStateException("Invalid URL sequence value in " + sequenceFile, e);
-            }
-        }
-
-        private void writeSequence(long sequence) throws IOException {
-            Path temp = sequenceFile.resolveSibling(sequenceFile.getFileName() + ".tmp");
-            Files.writeString(temp, Long.toString(sequence));
-            try {
-                Files.move(temp, sequenceFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException atomicMoveUnsupported) {
-                Files.move(temp, sequenceFile, StandardCopyOption.REPLACE_EXISTING);
-            }
+    private long readSequence() throws IOException {
+        try {
+            return Long.parseLong(Files.readString(sequenceFile).trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("Invalid URL sequence value in " + sequenceFile, e);
         }
     }
+
+    private void writeSequence(long sequence) throws IOException {
+        Path temp = sequenceFile.resolveSibling(sequenceFile.getFileName() + ".tmp");
+        Files.writeString(temp, Long.toString(sequence));
+        try {
+            Files.move(temp, sequenceFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException atomicMoveUnsupported) {
+            Files.move(temp, sequenceFile, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
     private void writeAll(List<UrlRecord> records) {
         Path temp = dataFile.resolveSibling(dataFile.getFileName() + ".tmp");
         try {

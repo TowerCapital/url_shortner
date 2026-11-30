@@ -4,3 +4,5 @@ target/
 *.iml
 .DS_Store
 data/urls.json.tmp
+data/urls.json.sequence
+data/urls.json.sequence.tmp

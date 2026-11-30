@@ -1,5 +1,24 @@
 [ {
+  "id" : "e3bdca39-4d65-47fb-bef7-c90aca71f74b",
+  "numericId" : 2,
+  "originalUrl" : "https://bytebytego.com/courses/system-design-interview/design-a-url-shortener",
+  "shortCode" : "0000002",
+  "clickCount" : 1,
+  "createdAt" : "2026-11-30T12:29:44.7293094",
+  "lastClickedAt" : "2026-11-30T12:30:24.7011262",
+  "clickHistory" : [ "2026-11-30T12:30:24.7011262" ]
+}, {
+  "id" : "456146b5-eaaf-44e9-8bd1-fb42e0d4661b",
+  "numericId" : 1,
+  "originalUrl" : "https://github.com/TowerCapital/url_shortner/blob/main/linkvault/WALKTHROUGH.md",
+  "shortCode" : "0000001",
+  "clickCount" : 1,
+  "createdAt" : "2026-11-30T12:27:56.7732044",
+  "lastClickedAt" : "2026-11-30T12:28:07.2567128",
+  "clickHistory" : [ "2026-11-30T12:28:07.2567128" ]
+}, {
   "id" : "804cb579-bc53-4592-82e8-b08a12fe4780",
+  "numericId" : 0,
   "originalUrl" : "https://youtube.com",
   "shortCode" : "EWCnHGM",
   "clickCount" : 1,
@@ -8,6 +27,7 @@
   "clickHistory" : [ "2026-11-30T11:57:57.9587244" ]
 }, {
   "id" : "473f387a-bce4-4340-8194-5d62930d0f00",
+  "numericId" : 0,
   "originalUrl" : "https://github.com/ronakgohel",
   "shortCode" : "Itsj0Cs",
   "clickCount" : 1,
